@@ -3,42 +3,12 @@ import Mathlib
 
 open OMA.S_mo_256450
 
-/-- The indicator sequence of the even integers. -/
-def y0 : ℤ → ℝ := fun n => if Even n then 1 else 0
-
-/-- The indicator sequence of the odd integers. -/
-def y1 : ℤ → ℝ := fun n => if Even n then 0 else 1
-
-lemma shift_y0 : shift y0 = y1 := by
-  funext n
-  by_cases h : Even n <;> simp [shift, y0, y1, Int.even_add_one, h]
-
-lemma shift_y1 : shift y1 = y0 := by
-  funext n
-  by_cases h : Even n <;> simp [shift, y0, y1, Int.even_add_one, h]
-
-lemma y0_ne_y1 : y0 ≠ y1 := by
-  intro h
-  have := congrFun h 0
-  simp [y0, y1] at this
-
-
-theorem OMA.solution : type_of% @OMA.S_mo_256450.main := by
-  intro h
-  obtain ⟨f, -, hf, hcomm⟩ := h Unit (fun _ => {y0, y1})
-    (fun _ => ⟨y0, by simp⟩)
-    (fun _ => (Set.toFinite _).isClosed)
-    (fun _ _ => Subsingleton.measurableSet)
-    (fun _ => by
-      rw [Set.image_pair, shift_y0, shift_y1, Set.pair_comm])
-  have hx : shift (fun _ : ℤ => ()) = (fun _ : ℤ => ()) := rfl
-  have h1 : f (fun _ => ()) = shift (f (fun _ => ())) := by
-    have := congrFun hcomm (fun _ => ())
-    simpa [hx] using this
-  rcases hf (fun _ => ()) with h0 | h0
-  · rw [h0, shift_y0] at h1
-    exact y0_ne_y1 h1
-  · rw [Set.mem_singleton_iff] at h0
-    rw [h0, shift_y1] at h1
-    exact y0_ne_y1 h1.symm
-
+theorem OMA.solution : type_of% @OMA.S_mo_256450.main := fun h => by
+  let y : ℤ → ℝ := fun n => (-1) ^ n
+  have e : shift (shift y) = y := funext fun n => by simp [y, shift, zpow_add_one₀]
+  obtain ⟨f, -, hf, hc⟩ := h Unit (fun _ => {y, shift y}) (fun _ => ⟨y, by simp⟩)
+    (fun _ => (Set.toFinite _).isClosed) (fun _ _ => Subsingleton.measurableSet)
+    fun _ => by rw [Set.image_pair, e, Set.pair_comm]
+  have : f default = shift (f default) := congrFun hc default
+  obtain h | h : f default = y ∨ f default = shift y := hf default <;>
+    simp [h] at this <;> have := congrFun this 0 <;> norm_num [shift] at this
